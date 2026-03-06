@@ -1,0 +1,67 @@
+﻿@page "/"
+
+<PageTitle>Test zamrznutí</PageTitle>
+
+<h1>Test: Sync vs Async</h1>
+
+<div class="row">
+    <div class="col-6 border p-3">
+        <h3>1. Simulace práce</h3>
+        <p>Stav aplikace: <strong>@stavAplikace</strong></p>    <!--Výpis stavu aplikace-->
+
+        <button class="btn btn-danger mb-2" @onclick="SpustitZamrznuti">
+            <!--Zablokuje hlavní vlákno aplikace-->
+            Synchronní metoda (Thread.Sleep)
+        </button>
+        <br />
+        <button class="btn btn-success" @onclick="SpustitNaPozadi">
+            <!--Uvolní vlákno pro další úlohy-->
+            Asynchronní metoda (Task.Delay)
+        </button>
+    </div>
+
+    <div class="col-6 border p-3 bg-light">
+        <h3>2. Test responzivity</h3>
+        <p>Zkuste během práce klikat na toto tlačítko. Pokud to nejde, aplikace zamrzla.</p>
+
+        <button class="btn btn-primary btn-lg" @onclick="ZvysitPocitadlo">
+            <!--Počítadlo kliknutí, můžeme ověřit zda aplikace zamrzla-->
+            Klikni na mě! (@pocetKliknuti)
+        </button>
+    </div>
+</div>
+
+@code {
+    private Models.Procesor procesor = new Models.Procesor(); //Instance naší třídy
+
+    private string stavAplikace = "Připraveno";
+    private int pocetKliknuti = 0;
+
+    private void ZvysitPocitadlo()  //Metoda pro obyčejné počítadlo (abychom viděli, zda UI reaguje)
+    {
+        pocetKliknuti++;
+    }
+
+    private void SpustitZamrznuti() //SYNCHRONNÍ METODA
+    {
+        stavAplikace = "Aplikace ZAMRZÁ na 3 sekundy...";
+
+        //Zde voláme synchronní metodu.
+        //Prohlížeč se na tomto řádku zastaví a neumí překreslit obrazovku ani přijmout kliknutí.
+        //Dokonce ani text "Aplikace ZAMRZÁ" se pravděpodobně nestihne vykreslit před zaseknutím.
+        procesor.PracujTvrde(3000);
+
+        stavAplikace = "Hotovo (Už zase běžím).";
+    }
+
+    private async Task SpustitNaPozadi()    //ASYNCHRONNÍ METODA
+    {
+        stavAplikace = "Pracuji na pozadí (3s)...";
+
+        //Zde voláme asynchronní metodu s 'await'.
+        //Kód čeká, ale UI vlákno je volné. Můžete klikat na počítadlo vedle.
+        await procesor.PracujChytreAsync(3000);
+
+        stavAplikace = "Hotovo (Práce dokončena).";
+    }
+}
